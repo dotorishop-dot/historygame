@@ -789,6 +789,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     }
 
     #timeline-search { flex:1; min-width:0; }
+    #admin-login { width:min(360px,92vw); margin:auto; padding:22px; background:#111c31; border:1px solid #334155; color:#f8fafc; }
+    #admin-login::backdrop { background:rgba(2,6,23,.78); }
+    #admin-password { width:100%; padding:12px; border-radius:12px; background:#1e293b; border:1px solid #64748b; color:white; }
+    #admin-password:focus { outline:2px solid #818cf8; }
+    #login-message { color:#fda4af; }
+    #btn-rank { width:110px; height:45px; }
     #timeline-search label { display:flex; align-items:center; gap:6px; background:#1e293b; border:1px solid #475569; border-radius:12px; padding:0 8px; height:36px; color:#94a3b8; }
     #timeline-search label:focus-within { border-color:#7dd3fc; }
     #timeline-query { flex:1; min-width:0; background:transparent; outline:none; color:white; font-size:12px; color-scheme:dark; }
@@ -803,9 +809,16 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     #timeline-list summary { cursor:pointer; color:#7dd3fc; padding-top:6px; font-size:12px; }
     #timeline-list img { width:100%; border-radius:10px; margin-top:8px; }
     #timeline-list button { display:block; margin:10px auto; }
+    #btn-more { display:flex; align-items:center; justify-content:center; gap:5px; flex:none; height:36px; padding:0 10px; border:1px solid #475569; border-radius:12px; background:#1e293b; color:#e2e8f0; font-size:13px; font-weight:700; }
+    #btn-more[aria-expanded="true"] { background:#312e81; border-color:#818cf8; color:white; }
+    #btn-more[aria-expanded="true"] svg { transform:rotate(180deg); }
+    #quick-actions[hidden] { display:none; }
+    #quick-actions { position:absolute; top:calc(100% - 4px); right:14px; display:grid; gap:6px; width:168px; padding:8px; background:#111c31; border:1px solid #334155; border-radius:16px; box-shadow:0 10px 24px #02061755; }
+    #quick-actions > button { justify-content:flex-start; padding:11px 14px; gap:10px; font-size:14px; }
     @media(max-width:390px) {
       #app header > div:first-child { flex-wrap:wrap; }
-      #timeline-search { order:3; flex-basis:100%; }
+      #timeline-search { order:3; flex-basis:calc(100% - 90px); }
+      #btn-more { order:4; }
       #timeline-results { top:108px; }
     }
 
@@ -929,23 +942,23 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <div id="timeline-list"></div>
           </section>
         </div>
-        <!-- Sound & Score/Rank Pill -->
+        <button type="button" id="btn-more" aria-expanded="false" aria-controls="quick-actions">
+          더보기
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-rank" type="button" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700/90 active:scale-95 transition border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
-            <div class="text-right">
-              <div class="flex items-center justify-end gap-1">
+          <button id="btn-rank" type="button" class="flex items-center justify-center bg-slate-800 hover:bg-slate-700/90 active:scale-95 transition border border-slate-700 rounded-xl px-2.5 py-1.5 shrink-0">
+            <div class="text-center">
+              <div class="flex items-center justify-center gap-1">
                 <span class="text-xs font-black text-indigo-400" id="header-score">0점</span>
               </div>
               <div class="text-[10px] font-semibold text-slate-400" id="header-rank">50위 / 50명</div>
-            </div>
-            <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-sm">
-              🏆
             </div>
           </button>
         </div>
       </div>
 
-      <!-- Quick Action Bar (메인 화면 상단 고정) -->
+      <div id="quick-actions" hidden>
       <div class="mt-2.5 grid grid-cols-4 gap-1.5">
         <button id="btn-open-training" type="button" title="연상어 익히기 연습" class="flex items-center justify-center gap-1 py-2 px-1 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-[11px] font-bold whitespace-nowrap transition active:scale-95">
           <span>🧠</span>
@@ -974,7 +987,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <button id="btn-admin-modal" type="button" class="relative flex items-center justify-center gap-1 py-2 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-bold whitespace-nowrap transition active:scale-95">
           <span>🛡️</span>
           <span>관리자</span>
-          <span id="admin-pending-badge" class="hidden -top-1.5 -right-1.5 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
         </button>
           <button type="button" id="settings-close" aria-label="설정 닫기" class="w-8 h-8 rounded-full bg-slate-700">✕</button>
           </div>
@@ -1215,8 +1227,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <img id="request-picture" alt="현재 사건 이미지" class="w-full h-36 rounded-xl object-contain bg-slate-100">
           <p id="request-event" class="font-bold text-sm"></p>
           <p id="request-file" class="text-xs text-slate-500"></p>
-          <label class="block font-bold text-sm" for="request-detail">어떤 부분을 수정하면 좋을까요?</label>
-          <textarea id="request-detail" required maxlength="500" rows="3" class="w-full border rounded-xl p-3 text-sm" placeholder="수정할 부분과 이유를 적어 주세요."></textarea>
+          <label class="block font-bold text-sm" for="request-detail">수정 요청 내용 (선택)</label>
+          <textarea id="request-detail" maxlength="500" rows="3" class="w-full border rounded-xl p-3 text-sm" placeholder="내용을 적지 않아도 요청할 수 있어요."></textarea>
           <p class="text-xs text-slate-500">이 브라우저의 관리자 목록에 저장됩니다.</p>
           <button class="w-full rounded-xl bg-indigo-600 text-white font-bold py-3 text-sm">이미지 수정 요청 등록</button>
         </form>
@@ -1248,40 +1260,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       </div>
     </div>
 
-    <!-- ================= MODAL 4: 관리자 승인 & 엑셀 완성본 생성 ================= -->
-    <div id="modal-admin" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="w-full max-w-[400px] max-h-[88vh] bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden text-slate-800 animate-pop">
-        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 class="text-base font-black text-slate-900 flex items-center gap-1.5">
-              <span>🛡️</span>
-              <span>관리자 승인 · 배포</span>
-            </h3>
-            <p class="text-[11px] font-bold text-slate-400 mt-0.5">
-              대기 <span id="admin-pending-count" class="text-rose-600">0건</span> · 전체 <span id="admin-total-count" class="text-indigo-600">30문항</span>
-            </p>
-          </div>
-          <button type="button" data-close="modal-admin" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold text-sm flex items-center justify-center">✕</button>
+    <dialog id="admin-login" aria-labelledby="login-title" class="rounded-3xl text-slate-100">
+      <form id="login-form" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="login-title" class="font-black text-lg">관리자 로그인</h2>
+          <button type="button" id="login-close" aria-label="로그인 닫기" class="w-8 h-8 rounded-full bg-slate-700">✕</button>
         </div>
-
-        <div class="p-4 border-b border-slate-100 bg-indigo-50/70 space-y-2">
-          <div class="grid grid-cols-2 gap-2">
-            <label for="input-excel-file" class="cursor-pointer py-2.5 px-2 rounded-xl bg-white hover:bg-indigo-100/60 border border-indigo-200 text-indigo-700 text-xs font-black text-center shadow-xs transition active:scale-95">
-              1️⃣ 엑셀(.xlsx) 불러오기
-            </label>
-            <input id="input-excel-file" type="file" accept=".xlsx" class="hidden">
-            <button id="btn-export-html" type="button" class="py-2.5 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-black shadow-xs transition">
-              2️⃣ 완성본 HTML 저장
-            </button>
-          </div>
-          <div id="admin-excel-status" class="hidden text-[11px] font-bold text-indigo-800 bg-white/90 border border-indigo-200 rounded-xl px-3 py-2 leading-snug"></div>
-        </div>
-
-        <div id="admin-pending-list" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2.5">
-          <!-- Dynamically rendered -->
-        </div>
-      </div>
-    </div>
+        <label class="block text-sm font-bold" for="admin-password">관리자 비밀번호</label>
+        <input id="admin-password" type="password" required maxlength="128" autocomplete="current-password" autofocus placeholder="비밀번호 입력">
+        <p role="alert" id="login-message" class="text-sm" hidden></p>
+        <button type="submit" class="w-full rounded-xl bg-indigo-600 py-3 font-bold">로그인</button>
+        <p class="text-xs text-slate-300">화면을 닫거나 로그인 후 15분이 지나면 로그아웃됩니다.</p>
+      </form>
+    </dialog>
 
   </div>
 
@@ -1597,18 +1588,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       const rankInfo = calculateRank();
       document.getElementById('header-score').textContent = `${appState.score}점`;
       document.getElementById('header-rank').textContent = `${rankInfo.myRank}위 / ${rankInfo.total}명`;
-
-      // 관리자 대기 건수 뱃지 업데이트 (사건 추가 + 연상어 개선 요청)
-      const pendingCount = (appState.pendingEvents || []).length + (appState.pendingMnemonics || []).length;
-      const adminBadge = document.getElementById('admin-pending-badge');
-      if (adminBadge) {
-        if (pendingCount > 0) {
-          adminBadge.textContent = pendingCount;
-          adminBadge.classList.remove('hidden');
-        } else {
-          adminBadge.classList.add('hidden');
-        }
-      }
 
       // 사운드 아이콘
       document.getElementById('btn-settings').title = '출제 설정 · ' + appState.categories.join(' · ');
@@ -1984,139 +1963,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       showToast(`'${yearNum}년' 사건이 접수되었습니다. 관리자 승인 후 반영됩니다.`);
     }
 
-    function openAdminModal() {
-      const pendingEvents = appState.pendingEvents || [];
-      const pendingMnemonics = appState.pendingMnemonics || [];
-      const totalPending = pendingEvents.length + pendingMnemonics.length;
-
-      document.getElementById('admin-pending-count').textContent = `${totalPending}건`;
-      document.getElementById('admin-total-count').textContent = `${questions.length}문항`;
-
-      const listEl = document.getElementById('admin-pending-list');
-      listEl.innerHTML = '';
-
-      if (totalPending === 0) {
-        listEl.innerHTML = `
-          <div class="py-10 text-center text-slate-400">
-            <div class="text-3xl mb-2">📭</div>
-            <p class="text-xs font-bold">승인 대기 중인 요청이 없습니다.</p>
-            <p class="text-[11px] mt-1">사건 추가나 연상어·이미지 수정 요청이 들어오면 여기에 표시됩니다.</p>
-          </div>
-        `;
-      } else {
-        // 1. 연상어 수정 요청 및 직접 수정 보고 목록
-        pendingMnemonics.forEach(item => {
-          if (item.type==='image') {
-            const q=item.target;
-            const card=document.createElement('div');
-            card.className='rounded-xl border border-indigo-200 bg-indigo-50 p-3 space-y-2 text-xs';
-            card.innerHTML='<strong class="text-indigo-800">이미지 수정 요청</strong><img class="w-full h-32 object-contain" alt="수정 대상"><p></p><p class="break-all text-slate-500"></p><p class="whitespace-pre-wrap break-words font-bold"></p><button class="w-full rounded-lg bg-indigo-600 py-2 text-white">처리 완료</button>';
-            card.querySelector('img').src='images/'+encodeURIComponent(q.image);
-            const lines=card.querySelectorAll('p');
-            lines[0].textContent=[formatQuizYear(q.year),q.region,q.event].join(' · ');
-            lines[1].textContent=q.image;
-            lines[2].textContent=item.detail;
-            card.querySelector('button').onclick=()=>{
-              appState.pendingMnemonics=appState.pendingMnemonics.filter(x=>x!==item);
-              saveState(); updateHeaderAndStats(); openAdminModal();
-              showToast('이미지 요청을 처리 완료로 표시했습니다.');
-            };
-            listEl.appendChild(card);
-            return;
-          }
-          const isDirectReport = item.type === 'direct_report';
-          const hasNewMn = Boolean(item.newMnemonic && item.newMnemonic.trim());
-          const card = document.createElement('div');
-          card.className = isDirectReport
-            ? 'p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200 space-y-2'
-            : 'p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2';
-
-          const badgeHtml = isDirectReport
-            ? '<span class="px-2 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-black">직접 수정 보고</span>'
-            : '<span class="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-black">수정 요청</span>';
-
-          const mnemonicDiffHtml = hasNewMn
-            ? `
-              <div class="flex items-center gap-2 text-sm font-black">
-                <span class="text-slate-400 line-through">${item.oldMnemonic || '-'}</span>
-                <span class="${isDirectReport ? 'text-sky-600' : 'text-amber-600'}">→</span>
-                <span class="${isDirectReport ? 'text-sky-900 bg-sky-100 border-sky-300' : 'text-amber-900 bg-amber-100 border-amber-300'} px-2 py-0.5 rounded-lg border">${item.newMnemonic}</span>
-              </div>
-            `
-            : `
-              <div class="space-y-1.5">
-                <div class="flex items-center gap-2 text-xs font-bold text-slate-600">
-                  <span>기존: <strong class="text-slate-800">${item.oldMnemonic || '-'}</strong></span>
-                  <span class="text-amber-600 font-extrabold">(연상어 미입력 · 개선 요청)</span>
-                </div>
-                <input type="text" data-admin-mn-input="${item.id}" maxlength="20" placeholder="관리자가 새 연상어를 입력해 반영할 수 있습니다"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400" />
-              </div>
-            `;
-
-          card.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                ${badgeHtml}
-                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white text-xs font-black">${item.year}년</span>
-              </div>
-              <span class="text-[10px] font-semibold text-slate-400 shrink-0">${item.submittedBy}</span>
-            </div>
-            ${mnemonicDiffHtml}
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              <button type="button" data-approve-mn="${item.id}" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-extrabold transition">
-                ${isDirectReport ? '✓ 확인 (전체 반영)' : '✓ 승인 (전체 반영)'}
-              </button>
-              <button type="button" data-reject-mn="${item.id}" class="py-2 rounded-xl bg-rose-100 hover:bg-rose-200 active:scale-95 text-rose-700 text-xs font-extrabold transition">
-                ${isDirectReport ? '✕ 보고 삭제' : '✕ 반려'}
-              </button>
-            </div>
-          `;
-          listEl.appendChild(card);
-        });
-
-        // 2. 사건 추가 요청 목록
-        pendingEvents.forEach(item => {
-          const card = document.createElement('div');
-          card.className = 'p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2';
-          card.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black">사건 추가</span>
-                <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-black">${item.year}년</span>
-                <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-extrabold">연상어: ${item.mnemonic}</span>
-                <span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-xs font-bold">${item.region}</span>
-              </div>
-              <span class="text-[10px] font-semibold text-slate-400 shrink-0">${item.submittedBy}</span>
-            </div>
-            <p class="text-sm font-extrabold text-slate-900 leading-snug break-keep">${item.event}</p>
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              <button type="button" data-approve="${item.id}" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-extrabold transition">
-                ✓ 승인 (앱 반영)
-              </button>
-              <button type="button" data-reject="${item.id}" class="py-2 rounded-xl bg-rose-100 hover:bg-rose-200 active:scale-95 text-rose-700 text-xs font-extrabold transition">
-                ✕ 반려
-              </button>
-            </div>
-          `;
-          listEl.appendChild(card);
-        });
-
-        listEl.querySelectorAll('[data-approve]').forEach(btn => {
-          btn.addEventListener('click', () => approvePendingEvent(Number(btn.getAttribute('data-approve'))));
-        });
-        listEl.querySelectorAll('[data-reject]').forEach(btn => {
-          btn.addEventListener('click', () => rejectPendingEvent(Number(btn.getAttribute('data-reject'))));
-        });
-        listEl.querySelectorAll('[data-approve-mn]').forEach(btn => {
-          btn.addEventListener('click', () => approvePendingMnemonic(Number(btn.getAttribute('data-approve-mn'))));
-        });
-        listEl.querySelectorAll('[data-reject-mn]').forEach(btn => {
-          btn.addEventListener('click', () => rejectPendingMnemonic(Number(btn.getAttribute('data-reject-mn'))));
-        });
-      }
-
-      document.getElementById('modal-admin').classList.remove('hidden');
+    function adminRequest(action, data) {
+      return fetch('./admin/' + action, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(data), cache:'no-store', redirect:'error', keepalive:true
+      });
     }
 
     /**
@@ -2252,63 +2103,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       showToast(`${yearNum}년 연상어 수정 요청이 관리자에게 접수되었습니다.`);
     }
 
-    function approvePendingMnemonic(id) {
-      const idx = (appState.pendingMnemonics || []).findIndex(item => item.id === id);
-      if (idx === -1) return;
-
-      const target = appState.pendingMnemonics[idx];
-      let finalMnemonic = (target.newMnemonic || '').trim();
-
-      // 사용자가 연상어를 비워두고 요청한 경우 관리자 입력란에서 값 확인
-      if (!finalMnemonic) {
-        const inputEl = document.querySelector(`[data-admin-mn-input="${id}"]`);
-        finalMnemonic = inputEl ? inputEl.value.trim() : '';
-        if (!finalMnemonic) {
-          showToast('반영할 새 연상어를 입력해주세요.');
-          if (inputEl) inputEl.focus();
-          return;
-        }
-      }
-
-      const [approved] = appState.pendingMnemonics.splice(idx, 1);
-      applyMnemonicToQuestions(approved.year, finalMnemonic);
-      openAdminModal();
-      updateHeaderAndStats();
-      showToast(`${approved.year}년 연상어가 '${finalMnemonic}'(으)로 반영되었습니다!`);
-    }
-
-    function rejectPendingMnemonic(id) {
-      appState.pendingMnemonics = (appState.pendingMnemonics || []).filter(item => item.id !== id);
-      saveState();
-      openAdminModal();
-      updateHeaderAndStats();
-      showToast('연상어 수정 요청을 반려했습니다.');
-    }
-
-    function approvePendingEvent(id) {
-      const idx = (appState.pendingEvents || []).findIndex(item => item.id === id);
-      if (idx === -1) return;
-
-      const [approved] = appState.pendingEvents.splice(idx, 1);
-      const updated = [approved, ...questions];
-      saveQuestions(updated, `총 ${updated.length}문항`);
-      openAdminModal();
-      updateHeaderAndStats();
-      showToast(`'${approved.year}년' 사건이 앱에 반영되었습니다!`);
-
-      if (!isLocked) {
-        renderQuestionCard();
-        showQuestion();
-      }
-    }
-
-    function rejectPendingEvent(id) {
-      appState.pendingEvents = (appState.pendingEvents || []).filter(item => item.id !== id);
-      saveState();
-      openAdminModal();
-      updateHeaderAndStats();
-      showToast('요청된 사건을 반려했습니다.');
-    }
 
 
     /**
@@ -2440,299 +2234,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       }
     }
 
-    /**
-     * =========================================================================
-     * 10. 엑셀(.xlsx) 업로드 및 행 배경색 자동 판별 (JSZip + DOMParser)
-     * =========================================================================
-     */
-    function openUploadModal() {
-// ... existing code ... -->
-      document.getElementById('upload-status').classList.add('hidden');
-      document.getElementById('modal-upload').classList.remove('hidden');
-    }
-
-    /**
-     * RGB/ARGB 16진수 문자열을 빨간색('red'), 노란색('yellow'), 무색('none')으로 판별
-     */
-    function classifyHexColor(hexStr) {
-      if (!hexStr) return 'none';
-      const clean = hexStr.toUpperCase().replace(/[^0-9A-F]/g, '');
-      const rgb = clean.length === 8 ? clean.slice(2) : (clean.length === 6 ? clean : '');
-      if (rgb.length !== 6) return 'none';
-
-      const r = parseInt(rgb.slice(0, 2), 16);
-      const g = parseInt(rgb.slice(2, 4), 16);
-      const b = parseInt(rgb.slice(4, 6), 16);
-
-      // 빨간색 계열 (예: FF0000)
-      if (rgb === '92D050') return 'green';
-      if (r > 200 && g < 85 && b < 85) return 'red';
-      // 노란색 계열 (예: FFFF00)
-      if (r > 200 && g > 200 && b < 100) return 'yellow';
-      return 'none';
-    }
-
-    /**
-     * 셀 좌표 문자열(예: "C12")에서 열 번호(1부터 시작) 추출
-     */
-    function colLettersToIndex(cellRef) {
-      const match = (cellRef || '').match(/^([A-Z]+)/i);
-      if (!match) return 0;
-      const letters = match[1].toUpperCase();
-      let idx = 0;
-      for (let i = 0; i < letters.length; i++) {
-        idx = idx * 26 + (letters.charCodeAt(i) - 64);
-      }
-      return idx;
-    }
-
-    /**
-     * XML 네임스페이스 접두사(x: 등)와 무관하게 직계/하위 태그를 찾는 헬퍼
-     */
-    function getChildElementsByLocalName(parent, localName) {
-      if (!parent) return [];
-      return Array.from(parent.children).filter(el => el.localName === localName);
-    }
-
-    function getFirstDescendantByLocalName(parent, localName) {
-      if (!parent) return null;
-      const list = parent.getElementsByTagNameNS('*', localName);
-      return list.length > 0 ? list[0] : null;
-    }
-
-    /**
-     * JSZip + DOMParser로 .xlsx의 첫 번째 시트 데이터와 행 배경색을 직접 파싱
-     */
-    async function parseXlsxWithColors(arrayBuffer) {
-      const zip = await JSZip.loadAsync(arrayBuffer);
-      const parser = new DOMParser();
-
-      // 1. 공유 문자열 테이블(sharedStrings.xml) 파싱
-      const sharedStrings = [];
-      const ssFile = zip.file(/^xl\/sharedStrings\.xml$/i)[0];
-      if (ssFile) {
-        const ssXml = await ssFile.async('string');
-        const ssDoc = parser.parseFromString(ssXml, 'application/xml');
-        const siNodes = ssDoc.getElementsByTagNameNS('*', 'si');
-        for (let i = 0; i < siNodes.length; i++) {
-          const tNodes = siNodes[i].getElementsByTagNameNS('*', 't');
-          let text = '';
-          for (let j = 0; j < tNodes.length; j++) {
-            text += tNodes[j].textContent || '';
-          }
-          sharedStrings.push(text);
-        }
-      }
-
-      // 2. 스타일 테이블(styles.xml)에서 fill 색상 및 cellXfs 매핑 파싱
-      const fillColors = [];
-      const xfFillIds = [];
-      const stylesFile = zip.file(/^xl\/styles\.xml$/i)[0];
-      if (stylesFile) {
-        const stylesXml = await stylesFile.async('string');
-        const stylesDoc = parser.parseFromString(stylesXml, 'application/xml');
-
-        const fillsNode = getFirstDescendantByLocalName(stylesDoc, 'fills');
-        getChildElementsByLocalName(fillsNode, 'fill').forEach(fillEl => {
-          const patternEl = getFirstDescendantByLocalName(fillEl, 'patternFill');
-          let hex = '';
-          if (patternEl) {
-            const pType = (patternEl.getAttribute('patternType') || '').toLowerCase();
-            if (pType && pType !== 'none' && pType !== 'gray125') {
-              const fg = getFirstDescendantByLocalName(patternEl, 'fgColor');
-              const bg = getFirstDescendantByLocalName(patternEl, 'bgColor');
-              hex = (fg && fg.getAttribute('rgb')) || (bg && bg.getAttribute('rgb')) || '';
-            }
-          }
-          fillColors.push(hex);
-        });
-
-        const cellXfsNode = getFirstDescendantByLocalName(stylesDoc, 'cellXfs');
-        getChildElementsByLocalName(cellXfsNode, 'xf').forEach(xfEl => {
-          const fillId = parseInt(xfEl.getAttribute('fillId') || '0', 10);
-          xfFillIds.push(isNaN(fillId) ? 0 : fillId);
-        });
-      }
-
-      // 3. 첫 번째 워크시트 파일 찾기 (sheet1.xml 우선)
-      let sheetFile = zip.file(/^xl\/worksheets\/sheet1\.xml$/i)[0];
-      if (!sheetFile) {
-        const allSheets = zip.file(/^xl\/worksheets\/sheet\d+\.xml$/i);
-        allSheets.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-        sheetFile = allSheets[0];
-      }
-      if (!sheetFile) {
-        throw new Error('엑셀 파일 안에서 시트 데이터를 찾을 수 없습니다.');
-      }
-
-      const sheetXml = await sheetFile.async('string');
-      const sheetDoc = parser.parseFromString(sheetXml, 'application/xml');
-      const rowNodes = sheetDoc.getElementsByTagNameNS('*', 'row');
-
-      const parsed = [];
-      let redCnt = 0, yellowCnt = 0, noneCnt = 0;
-
-      let hasExplanation = false;
-      for (let i = 0; i < rowNodes.length; i++) {
-        const rowEl = rowNodes[i];
-        const rowNum = parseInt(rowEl.getAttribute('r') || String(i + 1), 10);
-        const cells = getChildElementsByLocalName(rowEl, 'c');
-
-        const cols = Array(10).fill(''); // 이미지 파일명 포함
-        let rowTier = 'none';
-        let autoCol = 0;
-
-        for (let c = 0; c < cells.length; c++) {
-          const cellEl = cells[c];
-          const ref = cellEl.getAttribute('r');
-          const colIdx = ref ? colLettersToIndex(ref) : (++autoCol);
-          if (colIdx < 1 || colIdx > 9) continue;
-
-          // 셀 텍스트 추출
-          const cellType = cellEl.getAttribute('t') || '';
-          let val = '';
-          if (cellType === 's') {
-            const vEl = getFirstDescendantByLocalName(cellEl, 'v');
-            const sIdx = vEl ? parseInt(vEl.textContent, 10) : -1;
-            val = (sIdx >= 0 && sharedStrings[sIdx] !== undefined) ? sharedStrings[sIdx] : '';
-          } else if (cellType === 'inlineStr') {
-            const tNodes = cellEl.getElementsByTagNameNS('*', 't');
-            for (let t = 0; t < tNodes.length; t++) val += tNodes[t].textContent || '';
-          } else {
-            const vEl = getFirstDescendantByLocalName(cellEl, 'v');
-            val = vEl ? (vEl.textContent || '') : '';
-          }
-          cols[colIdx] = String(val).trim();
-
-          // 셀 배경색 확인 (빨강/노랑 우선 판별)
-          if (rowTier === 'none') {
-            const styleIdx = parseInt(cellEl.getAttribute('s') || '-1', 10);
-            if (styleIdx >= 0 && styleIdx < xfFillIds.length) {
-              const hex = fillColors[xfFillIds[styleIdx]] || '';
-              const detected = classifyHexColor(hex);
-              if (detected !== 'none') rowTier = detected;
-            }
-          }
-        }
-
-        const yearNum = parseInt(cols[1].replace(/[^0-9-]/g, ''), 10);
-        if (cols[5] === '설명' && isNaN(yearNum)) hasExplanation = true;
-        const seq = /^순서(\d+)$/.exec(cols[9]);
-        const description = hasExplanation ? cols.splice(5,1)[0] : '';
-        const rawMnemonic = cols[2];
-        const region = cols[3];
-        const eventText = cols[4];
-
-        if (!isNaN(yearNum) && yearNum !== 0 && eventText) {
-          if (rowTier === 'red') redCnt++;
-          else if (rowTier === 'yellow') yellowCnt++;
-          else noneCnt++;
-
-          parsed.push({
-            id: seq ? Number(seq[1])+1 : rowNum,
-            year: yearNum,
-            mnemonic: rawMnemonic || '-',
-            region: region || '통합사',
-            event: eventText,
-            description: description || undefined,
-            image: resolveImage(cols[5]),
-            category: ['한국사','중국사','일본사','세계사'].includes(cols[7]) ? cols[7] : '한국사', tier: rowTier
-          });
-        }
-      }
-
-      return { parsed, redCnt, yellowCnt, noneCnt };
-    }
-
-    async function handleExcelUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const statusEl = document.getElementById('admin-excel-status');
-      statusEl.classList.remove('hidden');
-      statusEl.textContent = '엑셀 파일(행 배경색 포함)을 분석하는 중입니다...';
-
-      try {
-        if (typeof JSZip === 'undefined') {
-          throw new Error('엑셀 분석 라이브러리(JSZip)를 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
-        }
-
-        const arrayBuffer = await file.arrayBuffer();
-        const { parsed, redCnt, yellowCnt, noneCnt } = await parseXlsxWithColors(arrayBuffer);
-
-        if (parsed.length === 0) {
-          throw new Error('유효한 연표 데이터를 찾지 못했습니다. (1열:연도, 2열:연상어, 3열:지역, 4열:사건)');
-        }
-
-        
-        // 새 데이터 저장 및 학습 기록 초기화
-        appState.score = 0;
-        appState.progress = {};
-        appState.turnCount = 0;
-        saveQuestions(parsed, `전체 ${parsed.length}문항`);
-
-        statusEl.textContent = `✅ ${parsed.length}문항 로드 완료! (빨강 ${redCnt} · 노랑 ${yellowCnt} · 일반 ${noneCnt}) → 이제 [2️⃣ 완성본 HTML 저장]을 누르세요.`;
-        document.getElementById('admin-total-count').textContent = `${parsed.length}문항`;
-        renderQuestionCard();
-        showQuestion();
-        showToast(`총 ${parsed.length}개 문항을 불러왔습니다!`);
-      } catch (err) {
-        console.error(err);
-        statusEl.textContent = `❌ 오류: ${err.message}`;
-        showToast('엑셀 파일 읽기에 실패했습니다.');
-      } finally {
-        event.target.value = '';
-      }
-    }
-
-    /**
-     * 현재 로드된 전체 문항(및 커스텀 연상어)을 코드에 내장한 단일 완성본 index.html 다운로드
-     */
-    async function exportStandaloneHtml() {
-      try {
-        if (!INITIAL_HTML_TEMPLATE) {
-          showToast('템플릿 초기화 중입니다. 잠시 후 다시 시도해주세요.');
-          return;
-        }
-
-        const qRegex = /\/\*__DEFAULT_QUESTIONS_START__\*\/[\s\S]*?\/\*__DEFAULT_QUESTIONS_END__\*\//;
-        const nameRegex = /\/\*__DEFAULT_DATASET_NAME_START__\*\/[\s\S]*?\/\*__DEFAULT_DATASET_NAME_END__\*\//;
-
-        const safeDatasetName = `전체 ${questions.length}문항`;
-        if (!await loadExplanations()) return showToast('해설을 불러올 수 없습니다.');
-        const embeddedQuestions = JSON.stringify(questions.map(q => ({
-          ...q, description: explanationFor(q)
-        }))).replace(/</g, '\\u003c');
-
-        let exportedHtml = INITIAL_HTML_TEMPLATE.replace(/<link rel="preload" href="data[/]questions.json"[^>]*>/, '').replace(
-          qRegex,
-          () => `/*__DEFAULT_QUESTIONS_START__*/\n    const DEFAULT_QUESTIONS = ${embeddedQuestions};\n    /*__DEFAULT_QUESTIONS_END__*/`
-        );
-
-        exportedHtml = exportedHtml.replace(
-          nameRegex,
-          () => `/*__DEFAULT_DATASET_NAME_START__*/\n    const DEFAULT_DATASET_NAME = ${JSON.stringify(safeDatasetName)};\n    /*__DEFAULT_DATASET_NAME_END__*/`
-        );
-
-        const blob = new Blob([exportedHtml], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'index.html';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-        const statusEl = document.getElementById('admin-excel-status');
-        statusEl.classList.remove('hidden');
-        statusEl.textContent = `🎉 ${questions.length}문항이 내장된 완성본 index.html이 다운로드되었습니다!`;
-        showToast(`완성본 index.html (${questions.length}문항) 다운로드 완료!`);
-      } catch (err) {
-        console.error(err);
-        showToast('완성본 HTML 생성 중 오류가 발생했습니다.');
-      }
-    }
 
     /**
      * =========================================================================
@@ -2779,23 +2280,60 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       document.getElementById('btn-rank').addEventListener('click', openRankModal);
       document.getElementById('btn-add-event-modal').addEventListener('click', openAddEventModal);
       document.getElementById('btn-mnemonic-modal').addEventListener('click', openMnemonicModal);
-      document.getElementById('btn-admin-modal').addEventListener('click', () => {
+      const login = document.getElementById('admin-login');
+      const loginForm = document.getElementById('login-form');
+      const message = document.getElementById('login-message');
+      const password = document.getElementById('admin-password');
+      const submit = loginForm.querySelector('button[type=submit]');
+      document.getElementById('btn-admin-modal').onclick = () => {
         document.getElementById('settings-panel').close();
-        openAdminModal();
-        document.querySelector('[data-close="modal-admin"]').focus();
-      });
-
-      // 관리자 화면: 엑셀 전체 불러오기 & 완성본 HTML 저장
-      document.getElementById('input-excel-file').addEventListener('change', handleExcelUpload);
-      document.getElementById('btn-export-html').addEventListener('click', exportStandaloneHtml);
-
+        if (location.origin !== 'http://127.0.0.1:8787') {
+          showToast('관리자 로그인은 전용 관리 서버에서만 가능합니다.');
+          return;
+        }
+        message.hidden = true;
+        login.showModal();
+      };
+      document.getElementById('login-close').onclick = () => login.close();
+      login.onclose = () => loginForm.reset();
+      loginForm.onsubmit = async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        submit.disabled = true;
+        message.hidden = true;
+        try {
+          const result = await adminRequest('login',{password:password.value});
+          if (!result.ok) {
+            message.textContent = result.status === 401 ? '비밀번호가 맞지 않습니다.' :
+              result.status === 429 ? '잠시 후 다시 시도해 주세요. 1분에 5회까지 가능합니다.' :
+              '관리자 서버에 연결할 수 없습니다.';
+            message.hidden = false;
+            password.focus();
+            return;
+          }
+          const {module, token} = await result.json();
+          const url = URL.createObjectURL(new Blob([module], {type:'text/javascript'}));
+          try {
+            const panel = await import(url);
+            if (!login.open) { await adminRequest('logout',{token}); return; }
+            panel.default(token);
+            login.close();
+            document.getElementById('admin-logout').focus();
+          } finally { URL.revokeObjectURL(url); }
+        } catch {
+          message.textContent = '관리자 화면을 열 수 없습니다. 서버 연결을 확인해 주세요.';
+          message.hidden = false;
+        } finally {
+          submit.disabled = false;
+          password.value = '';
+        }
+      };
       document.getElementById('edit-word').onclick=()=>chooseEdit(false);
       document.getElementById('edit-image').onclick=()=>chooseEdit(true);
       document.getElementById('image-request').onsubmit=e=>{
         e.preventDefault();
         const input=document.getElementById('request-detail');
         const detail=input.value.trim();
-        if (!detail) { input.value=''; input.reportValidity(); return; }
         if (!imageTarget?.image) return;
         const item={type:'image',id:Date.now(),target:imageTarget,detail};
         appState.pendingMnemonics.unshift(item);
@@ -2958,7 +2496,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         });
       });
 
-      ['modal-rank', 'modal-add-event', 'modal-admin', 'modal-mnemonic'].forEach(id => {
+      ['modal-rank', 'modal-add-event', 'modal-mnemonic'].forEach(id => {
         const modal = document.getElementById(id);
         modal.addEventListener('click', (e) => {
           if (e.target === modal) modal.classList.add('hidden');
@@ -3435,6 +2973,31 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
     window.addEventListener('DOMContentLoaded', async () => {
       const searchBox = document.getElementById('timeline-search');
+      const moreButton = document.getElementById('btn-more');
+      const actions = document.getElementById('quick-actions');
+      function showActions(open) {
+        actions.hidden = !open;
+        moreButton.setAttribute('aria-expanded', String(open));
+      }
+      moreButton.onclick = () => {
+        closeSearch();
+        showActions(actions.hidden);
+        if (!actions.hidden) actions.querySelector('button').focus({preventScroll:true});
+      };
+      actions.addEventListener('click', e => {
+        if (e.target.closest('button')) showActions(false);
+      });
+      for (const event of ['pointerdown','focusin']) {
+        document.addEventListener(event, e => {
+          if (!actions.hidden && !actions.contains(e.target) && !moreButton.contains(e.target)) showActions(false);
+        });
+      }
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !actions.hidden) {
+          showActions(false);
+          moreButton.focus();
+        }
+      });
       const query = document.getElementById('timeline-query');
       const results = document.getElementById('timeline-results');
       const list = document.getElementById('timeline-list');
