@@ -772,9 +772,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
   <link rel="manifest" href="./manifest.webmanifest?v=geo1">
   <meta name="theme-color" content="#0f172a">
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preload" href="data/questions.json" as="fetch" crossorigin>
+  <script async src="https://cdn.tailwindcss.com"></script>
   <!-- JSZip (엑셀 .xlsx 행 배경색 포함 전체 문항 안정적 파싱용) -->
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous"></script>
   <!-- Google Fonts: Noto Sans KR & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -1315,7 +1316,305 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     const DEFAULT_DATASET_NAME = "전체 6592문항";
     /*__DEFAULT_DATASET_NAME_END__*/
     /*__DEFAULT_QUESTIONS_START__*/
-    const DEFAULT_QUESTIONS = [ ]);
+    const DEFAULT_QUESTIONS = [];
+    /*__DEFAULT_QUESTIONS_END__*/
+
+    // 완성본 HTML 내보내기용 초기 템플릿 보관
+    let INITIAL_HTML_TEMPLATE = '';
+
+    // 시간 및 간격 반복 스케줄 상수 (오답: 1분 -> 맞힘: 10분 -> 1일 -> 7일 -> 한 달 -> 6개월)
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const WRONG_RETRY_MS = 60 * 1000;
+    const TEN_MIN_MS = 10 * 60 * 1000;
+    const REVIEW_INTERVALS_DAYS = [1, 7, 30, 180];
+    const REVIEW_LABELS = ['1일 후', '7일 후', '한 달 후', '6개월 후'];
+
+    // 로컬 스토리지 키
+    const KEY_DATA = 'history_timeline_questions_v2';
+    const KEY_STATE = 'history_timeline_state_v2';
+
+    // 실시간 랭킹 비교용 가상 참가자 49명 (본인 포함 총 50명)
+    const BOT_NAMES = [
+      '세종대왕', '광개토태왕', '이순신장군', '장보고', '유관순', '김구선생', '안중근', '신사임당', '정약용', '퇴계이황',
+      '율곡이이', '강감찬', '을지문덕', '김유신', '원효대사', '의천스님', '허준', '장영실', '김정호', '윤봉길',
+      '연표마스터', '세계사박사', '한국사1등급', '암기천재', '연상어고수', '시간여행자', '역사탐험가', '고구려기상', '신라천년', '고려청자',
+      '조선실록', '르네상스', '대항해시대', '산업혁명', '프랑스혁명', '로마제국', '알렉산드로스', '나폴레옹', '칭기즈칸', '링컨',
+      '역사덕후', '수능만점자', '한능검1급', '기억의궁전', '도전역사왕', '연도헌터', '사건추적자', '역사초보', '오늘부터역사'
+    ];
+    const BOT_SCORES = [
+      320, 295, 270, 248, 230, 215, 198, 185, 172, 160,
+      148, 136, 125, 114, 105, 96, 88, 81, 74, 68,
+      62, 56, 51, 46, 42, 38, 34, 31, 28, 25,
+      22, 20, 18, 16, 14, 12, 11, 10, 9, 8,
+      7, 6, 5, 4, 3, 2, 2, 1, 1
+    ];
+
+    let questions = [];
+    let appState = {
+      score: 0,
+      nickname: '역사도전자',
+      datasetName: DEFAULT_DATASET_NAME,
+      timeOffsetDays: 0,
+      soundEnabled: true,
+      category: '한국사', reviewEnabled: true,
+      turnCount: 0,
+      // progress[id] = { status: 'new'|'correct'|'wrong', reviewStage: 0..3, nextReviewAt: timestamp|null, lastSeenTurn: number }
+      progress: {},
+      // 사용자가 추가 요청한 사건 대기열 (관리자 승인 전)
+      pendingEvents: [],
+      // 직접 수정하거나 관리자가 승인한 연상어 (year -> mnemonic)
+      customMnemonics: {},
+      // 사용자가 관리자에게 보낸 연상어 수정 요청 대기열
+      pendingMnemonics: [],
+      // 게임 시작 전 5단계 연상어 익히기 완료 여부
+      mnemonicTrainingDone: false
+    };
+
+    let currentQuestion = null;
+    let isLocked = false;
+    let isShowingFeedback = false;
+    let waitingForNextClick = false;
+    let autoNextTimer = null;
+
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!appState.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'wrong') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.linearRampToValueAtTime(200, now + 0.22);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      } catch (e) {
+        // Audio not supported or blocked
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. 저장 / 불러오기 유틸리티
+     * =========================================================================
+     */
+    function getVirtualNow() {
+      return Date.now() + (appState.timeOffsetDays * DAY_MS);
+    }
+
+    function loadFromStorage() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY_DATA) || '[]');
+        const extra = Array.isArray(saved) ? saved.filter(q => q?.isCustom) : [];
+        const ids = new Set(DEFAULT_QUESTIONS.map(q => q.id));
+        questions = DEFAULT_QUESTIONS.map(q => ({...q})).concat(extra.filter(q => !ids.has(q.id)));
+        const savedState = localStorage.getItem(KEY_STATE);
+        if (savedState) {
+          const parsedState = JSON.parse(savedState);
+          appState = { ...appState, ...parsedState };
+        }
+
+        // 저장된 커스텀 연상어를 문제 목록에 동기화
+        if (appState.customMnemonics && typeof appState.customMnemonics === 'object') {
+          questions.forEach(q => {
+            if (appState.customMnemonics[q.year]) {
+              q.mnemonic = appState.customMnemonics[q.year];
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Load error:', err);
+        questions = [...DEFAULT_QUESTIONS];
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(KEY_STATE, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('localStorage state save failed:', err);
+      }
+    }
+
+    function saveQuestions(newQuestions, name) {
+      questions = newQuestions;
+      restoreCategories();
+      appState.datasetName = name;
+      try {
+        localStorage.setItem(KEY_DATA, JSON.stringify(questions.map(q=>{
+          if (!q.description || q.isCustom) return q;
+          const base=DEFAULT_QUESTIONS[q.id-2];
+          if (base?.description !== q.description || base.event !== q.event || base.year !== q.year || base.region !== q.region) return q;
+          const {description,...compact}=q;
+          return compact;
+        })));
+      } catch (err) {
+        showToast('용량이 커서 현재 세션에서만 유지됩니다.');
+      }
+      saveState();
+    }
+
+    function getProgress(id) {
+      if (!appState.progress[id]) {
+        return { status: 'new', reviewStage: 0, nextReviewAt: null, lastSeenTurn: -10 };
+      }
+      return appState.progress[id];
+    }
+
+    /**
+     * =========================================================================
+     * 4. 출제 우선순위 엔진
+     *    1순위: 1분이 지나 재출제 시각이 도래한 틀린 문제 (빨간색 테두리)
+     *    2순위: 복습 예정 시각이 도래한 맞힌 문제 (10분 후 -> 1일 -> 7일 -> 30일 -> 180일, 파란색 테두리)
+     *    3순위: 처음 출제하는 신규 문제 (노란색 테두리) -> 사용자 추가 -> 빨간 행 -> 노란 행 -> 무색 행 순
+     *    4순위: 아직 1분이 지나지 않은 틀린 문제 (다른 풀 문제가 없을 때)
+     *    5순위: 모든 문제를 맞혀 대기 중일 경우 가장 임박한 복습 문제 출제
+     * =========================================================================
+     */
+    function selectNextQuestion() {
+      const active = activeQuestions();
+      const pool = appState.reviewEnabled ? active : active.filter(q => getProgress(q.id).status === 'new');
+      if (!pool.length) return null;
+      const now = getVirtualNow();
+
+      // 1. 1분이 경과한 틀린 문제 우선 반복 출제
+      const wrongList = pool.filter(q => getProgress(q.id).status === 'wrong');
+      const dueWrong = wrongList.filter(q => {
+        const p = getProgress(q.id);
+        return p.nextReviewAt === null || p.nextReviewAt <= now;
+      });
+      if (dueWrong.length > 0) {
+        dueWrong.sort((a, b) => (getProgress(a.id).nextReviewAt || 0) - (getProgress(b.id).nextReviewAt || 0));
+        return dueWrong[0];
+      }
+
+      // 2. 복습 예정 시각 도래 (10분 후 / 1일 / 7일 / 30일 / 180일 후)
+      const dueReviews = pool.filter(q => {
+        const p = getProgress(q.id);
+        return p.status === 'correct' && p.nextReviewAt !== null && p.nextReviewAt <= now;
+      });
+      if (dueReviews.length > 0) {
+        dueReviews.sort((a, b) => getProgress(a.id).nextReviewAt - getProgress(b.id).nextReviewAt);
+        return dueReviews[0];
+      }
+
+      // 3. 신규 문제 (사용자 추가 사건 우선 -> 빨간 행 -> 노란 행 -> 무색 행 순, 같은 색깔 내 무작위 출제)
+      const newList = pool.filter(q => getProgress(q.id).status === 'new');
+      if (newList.length > 0) {
+        for (const targetTier of ['red', 'yellow', 'green', 'none']) {
+          const tierGroup = newList.filter(q => (q.tier || 'none') === targetTier);
+          if (tierGroup.length > 0) {
+            return tierGroup[Math.floor(Math.random() * tierGroup.length)];
+          }
+        }
+        return newList[Math.floor(Math.random() * newList.length)];
+      }
+
+      // 4. 아직 1분이 지나지 않은 오답 문제 (가장 빨리 도래할 순)
+      if (wrongList.length > 0) {
+        wrongList.sort((a, b) => (getProgress(a.id).nextReviewAt || 0) - (getProgress(b.id).nextReviewAt || 0));
+        return wrongList[0];
+      }
+
+      // 5. 모든 문제를 맞혔고 복습 예정만 남은 경우 -> 가장 빨리 도래할 문제 연습 출제
+      const sortedByReview = [...pool].sort((a, b) => {
+        const pa = getProgress(a.id).nextReviewAt || Infinity;
+        const pb = getProgress(b.id).nextReviewAt || Infinity;
+        return pa - pb;
+      });
+      return sortedByReview[0];
+    }
+
+    /**
+     * =========================================================================
+     * 5. 비슷한 연도 선택지 생성 (정답 1개 + 오답 3개, 기원전과 기원후 구분)
+     * =========================================================================
+     */
+    function formatQuizYear(year) {
+      return year < 0 ? '기원전 ' + Math.abs(year) + '년' : year + '년';
+    }
+    function generateYearChoices(correctYear) {
+      const choices = new Set([correctYear]);
+      // 연도 크기에 따라 적절한 오차 범위 설정
+      const maxSpread = correctYear < 50 ? 25 : (correctYear < 300 ? 45 : 65);
+      let attempts = 0;
+
+      while (choices.size < 4 && attempts < 200) {
+        attempts++;
+        // 비슷한 연도 생성 (±1 ~ ±maxSpread)
+        let offset = Math.floor(Math.random() * maxSpread) + 1;
+        if (Math.random() < 0.5) offset = -offset;
+        const candidate = correctYear + offset;
+        if (candidate * correctYear > 0) {
+          choices.add(candidate);
+        }
+      }
+
+      // 혹시 4개가 안 채워졌을 경우 안전장치
+      let fallback = correctYear + Math.sign(correctYear);
+      while (choices.size < 4) {
+        if (!choices.has(fallback)) choices.add(fallback);
+        fallback += Math.sign(correctYear);
+      }
+
+      // Fisher-Yates 셔플
+      const arr = Array.from(choices);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    /**
+     * =========================================================================
+     * 6. UI 렌더링
+     * =========================================================================
+     */
+    function updateHeaderAndStats() {
+      // 점수 & 랭킹 계산
+      const rankInfo = calculateRank();
+      document.getElementById('header-score').textContent = `${appState.score}점`;
+      document.getElementById('header-rank').textContent = `${rankInfo.myRank}위 / ${rankInfo.total}명`;
+
+      // 관리자 대기 건수 뱃지 업데이트 (사건 추가 + 연상어 개선 요청)
+      const pendingCount = (appState.pendingEvents || []).length + (appState.pendingMnemonics || []).length;
+      const adminBadge = document.getElementById('admin-pending-badge');
+      if (adminBadge) {
+        if (pendingCount > 0) {
+          adminBadge.textContent = pendingCount;
+          adminBadge.classList.remove('hidden');
+        } else {
+          adminBadge.classList.add('hidden');
+        }
+      }
+
+      // 사운드 아이콘
+      document.getElementById('btn-settings').title = '출제 설정 · ' + appState.categories.join(' · ');
+    }
+
+    const availableImages = new Set(DEFAULT_QUESTIONS.map(q=>q.image).filter(Boolean));
 
     function resolveImage(name) {
       if (!name) return;
@@ -1358,7 +1657,18 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       const card = document.getElementById('card-front');
       const text = document.getElementById('explanation');
       const toggle = document.getElementById('btn-skip');
-      const content = answered ? '' : (explanationFor(currentQuestion) || '등록된 해설이 없습니다.');
+      const pending = open && !answered && currentQuestion && !currentQuestion.isCustom &&
+        !explanationFor(currentQuestion) && !DEFAULT_QUESTIONS[0]?.description;
+      const content = answered ? '' : pending ? '해설을 불러오는 중입니다.' :
+        (explanationFor(currentQuestion) || '등록된 해설이 없습니다.');
+      if (pending) {
+        const question = currentQuestion;
+        loadExplanations().then(ok => {
+          if (currentQuestion === question && !text.hidden) {
+            text.textContent = ok ? explanationFor(question) : '해설을 불러오지 못했습니다. 연결을 확인해 주세요.';
+          }
+        });
+      }
       open = open && !!content;
       card.classList.toggle('expanded',open);
       if (answered) {
@@ -2378,7 +2688,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     /**
      * 현재 로드된 전체 문항(및 커스텀 연상어)을 코드에 내장한 단일 완성본 index.html 다운로드
      */
-    function exportStandaloneHtml() {
+    async function exportStandaloneHtml() {
       try {
         if (!INITIAL_HTML_TEMPLATE) {
           showToast('템플릿 초기화 중입니다. 잠시 후 다시 시도해주세요.');
@@ -2389,9 +2699,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         const nameRegex = /\/\*__DEFAULT_DATASET_NAME_START__\*\/[\s\S]*?\/\*__DEFAULT_DATASET_NAME_END__\*\//;
 
         const safeDatasetName = `전체 ${questions.length}문항`;
-        const embeddedQuestions = JSON.stringify(questions);
+        if (!await loadExplanations()) return showToast('해설을 불러올 수 없습니다.');
+        const embeddedQuestions = JSON.stringify(questions.map(q => ({
+          ...q, description: explanationFor(q)
+        }))).replace(/</g, '\\u003c');
 
-        let exportedHtml = INITIAL_HTML_TEMPLATE.replace(
+        let exportedHtml = INITIAL_HTML_TEMPLATE.replace(/<link rel="preload" href="data[/]questions.json"[^>]*>/, '').replace(
           qRegex,
           () => `/*__DEFAULT_QUESTIONS_START__*/\n    const DEFAULT_QUESTIONS = ${embeddedQuestions};\n    /*__DEFAULT_QUESTIONS_END__*/`
         );
@@ -3084,28 +3397,42 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     }
 
     // 앱 초기화
-    async function usePublishedWorkbook() {
-      if (location.protocol === 'file:') return;
-      const controller = new AbortController();
-      const timer = setTimeout(()=>controller.abort(),10000);
-      try {
-        const response = await fetch('data/통합연표_전체6592건_설명완성.xlsx',{cache:'no-cache',signal:controller.signal});
-        if (!response.ok) throw Error('HTTP '+response.status);
-        const bytes = await response.arrayBuffer();
-        // The bundled questions are a pre-parsed copy of this exact workbook.
-        if (window.crypto?.subtle) {
-          const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
-          if (hash === 'f72f25b298762ccf12fbee6430371ec8d61cfa0f0b0b3163f0fa06784f3d2a14') return;
-        }
-        const {parsed} = await parseXlsxWithColors(bytes);
-        if (!parsed.length || parsed.some(q=>!q.description || !Number.isSafeInteger(q.year)) ||
-            new Set(parsed.map(q=>q.id)).size !== parsed.length) throw Error('Invalid timeline');
-        DEFAULT_QUESTIONS.splice(0,DEFAULT_QUESTIONS.length,...parsed);
-      } catch(error) {
-        console.warn('엑셀 원본을 읽지 못해 내장된 연표를 사용합니다.',error);
-        showToast('내장된 연표로 시작합니다.');
-      } finally { clearTimeout(timer); }
+    async function readTimelineFile(name) {
+      const response = await fetch('data/' + name + '.json');
+      if (!response.ok) throw Error(name + ' HTTP ' + response.status);
+      return response.json();
     }
+
+    async function loadTimeline() {
+      if (DEFAULT_QUESTIONS.length) return; // standalone HTML export
+      const rows = await readTimelineFile('questions');
+      if (!Array.isArray(rows) || !rows.length || rows.some((q,i) =>
+          q.id !== i+2 || !Number.isSafeInteger(q.year) || !q.event)) {
+        throw Error('Invalid questions');
+      }
+      for (const row of rows) {
+        DEFAULT_QUESTIONS.push(row);
+        if (row.image) availableImages.add(row.image);
+      }
+    }
+
+    let explanationsReady;
+    function loadExplanations() {
+      if (DEFAULT_QUESTIONS[0]?.description) return Promise.resolve(true);
+      if (!explanationsReady) {
+        explanationsReady = readTimelineFile('explanations').then(data => {
+          if (DEFAULT_QUESTIONS.some(q => !data[q.id])) throw Error('Incomplete explanations');
+          for (const q of DEFAULT_QUESTIONS) q.description = data[q.id];
+          return true;
+        }).catch(error => {
+          console.warn(error);
+          explanationsReady = null;
+          return false;
+        });
+      }
+      return explanationsReady;
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
       const searchBox = document.getElementById('timeline-search');
       const query = document.getElementById('timeline-query');
@@ -3178,7 +3505,18 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       INITIAL_HTML_TEMPLATE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
       document.getElementById('app').inert = true;
       document.getElementById('question-event').textContent = '연표를 불러오는 중입니다.';
-      await usePublishedWorkbook();
+      try {
+        await loadTimeline();
+      } catch (error) {
+        console.error(error);
+        const retry = document.createElement('button');
+        retry.textContent = '문제를 불러오지 못했습니다. 다시 시도';
+        retry.onclick = () => location.reload();
+        document.getElementById('question-event').replaceChildren(retry);
+        document.getElementById('app').inert = false;
+        return;
+      }
+      loadExplanations();
       document.getElementById('app').inert = false;
       loadFromStorage();
       restoreCategories();
