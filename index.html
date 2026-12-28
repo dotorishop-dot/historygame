@@ -48,7 +48,9 @@
     #admin-password { width:100%; padding:12px; border-radius:12px; background:#1e293b; border:1px solid #64748b; color:white; }
     #admin-password:focus { outline:2px solid #818cf8; }
     #login-message { color:#fda4af; }
-    #btn-rank { width:110px; height:45px; }
+    #quiz-toolbar { --side:76px; display:grid; grid-template-columns:var(--side) minmax(0,1fr) auto var(--side); align-items:center; gap:8px; }
+    #quiz-toolbar h1 { justify-self:center; }
+    #btn-rank { width:var(--side); height:45px; padding-inline:2px; white-space:nowrap; }
     #timeline-search label { display:flex; align-items:center; gap:6px; background:#1e293b; border:1px solid #475569; border-radius:12px; padding:0 8px; height:36px; color:#94a3b8; }
     #timeline-search label:focus-within { border-color:#7dd3fc; }
     #timeline-query { flex:1; min-width:0; background:transparent; outline:none; color:white; font-size:12px; color-scheme:dark; }
@@ -69,11 +71,15 @@
     #quick-actions[hidden] { display:none; }
     #quick-actions { position:absolute; top:calc(100% - 4px); right:14px; display:flex; flex-direction:column; align-items:stretch; gap:6px; width:168px; padding:8px; background:#111c31; border:1px solid #334155; border-radius:16px; box-shadow:0 10px 24px #02061755; }
     #quick-actions > button { justify-content:flex-start; padding:11px 14px; gap:10px; font-size:14px; }
-    @media(max-width:390px) {
-      #app header > div:first-child { flex-wrap:wrap; }
-      #timeline-search { order:3; flex-basis:calc(100% - 90px); }
-      #btn-more { order:4; }
-      #timeline-results { top:108px; }
+    @media(max-width:415px) {
+      #app header { padding-inline:8px; }
+      #quiz-toolbar { --side:64px; gap:5px; }
+      #btn-more { padding-inline:6px; gap:2px; }
+      #timeline-search label { padding-inline:5px; gap:3px; }
+    }
+    @media(max-width:350px) {
+      #timeline-search svg, #btn-more svg { display:none; }
+      #timeline-query { font-size:11px; }
     }
 
     #flashcard {
@@ -184,7 +190,7 @@
 
     <!-- Top Header -->
     <header class="px-4 pt-3.5 pb-3 bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-20">
-      <div class="flex items-center justify-between gap-2">
+      <div id="quiz-toolbar">
         <h1 class="shrink-0"><img src="./icon-192.png?v=geo1" width="42" height="42" class="block rounded-full" alt="역사게임"></h1>
         <div id="timeline-search">
           <label for="timeline-query">
