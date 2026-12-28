@@ -67,7 +67,7 @@
     #btn-more[aria-expanded="true"] { background:#312e81; border-color:#818cf8; color:white; }
     #btn-more[aria-expanded="true"] svg { transform:rotate(180deg); }
     #quick-actions[hidden] { display:none; }
-    #quick-actions { position:absolute; top:calc(100% - 4px); right:14px; display:grid; gap:6px; width:168px; padding:8px; background:#111c31; border:1px solid #334155; border-radius:16px; box-shadow:0 10px 24px #02061755; }
+    #quick-actions { position:absolute; top:calc(100% - 4px); right:14px; display:flex; flex-direction:column; align-items:stretch; gap:6px; width:168px; padding:8px; background:#111c31; border:1px solid #334155; border-radius:16px; box-shadow:0 10px 24px #02061755; }
     #quick-actions > button { justify-content:flex-start; padding:11px 14px; gap:10px; font-size:14px; }
     @media(max-width:390px) {
       #app header > div:first-child { flex-wrap:wrap; }
@@ -213,7 +213,6 @@
       </div>
 
       <div id="quick-actions" hidden>
-      <div class="mt-2.5 grid grid-cols-4 gap-1.5">
         <button id="btn-open-training" type="button" title="연상어 익히기 연습" class="flex items-center justify-center gap-1 py-2 px-1 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-[11px] font-bold whitespace-nowrap transition active:scale-95">
           <span>🧠</span>
           <span>연상어연습</span>
